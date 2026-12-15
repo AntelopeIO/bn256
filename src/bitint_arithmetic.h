@@ -97,10 +97,11 @@ constexpr bool addcarry_u512(bool carry, const uint64_t* a, const uint64_t* b, u
                                                                  uint64_t* c) noexcept {
 #ifdef BN256_HAS_EXTINT
    if (!std::is_constant_evaluated()) {
+      // unsigned, so the multiplication is defined for every pair of 256-bit inputs
 #if __clang__ && __clang_major__ >= 14
-      using extint_t = _BitInt(512);
+      using extint_t = unsigned _BitInt(512);
 #else
-      using extint_t = _ExtInt(512);
+      using extint_t = unsigned _ExtInt(512);
 #endif
       extint_t x = 0, y = 0;
       memcpy(&x, a, sizeof(uint64_t) * 4);
@@ -182,10 +183,11 @@ constexpr bool addcarry_u512(bool carry, const uint64_t* a, const uint64_t* b, u
 constexpr void half_mul_u256(const uint64_t* a, const uint64_t* b, uint64_t* c) noexcept {
 #ifdef BN256_HAS_EXTINT
    if (!std::is_constant_evaluated()) {
+      // unsigned, so the product wraps modulo 2^256 and its low half is kept
 #if __clang__ && __clang_major__ >= 14
-      using extint_t = _BitInt(256);
+      using extint_t = unsigned _BitInt(256);
 #else
-      using extint_t = _ExtInt(256);
+      using extint_t = unsigned _ExtInt(256);
 #endif
       extint_t x = 0, y = 0;
       memcpy(&x, a, sizeof(uint64_t) * 4);
