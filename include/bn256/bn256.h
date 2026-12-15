@@ -161,6 +161,7 @@ bool pairing_check(std::span<const g1> a, std::span<const g2> b) noexcept;
 
 /// pairing_check calculates the Optimal Ate pairing for a set of points.
 ///  @param marshaled_g1g2_pairs marshaled g1 g2 pair sequence
+///  @param yield called once before each pair is read; it may throw to stop the calculation
 ///  @return -1 for unmarshal error, 0 for unsuccessful pairing and 1 for successful pairing
 int32_t pairing_check(std::span<const uint8_t> marshaled_g1g2_pairs, std::function<void()> yield);
 

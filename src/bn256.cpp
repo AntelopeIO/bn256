@@ -328,6 +328,7 @@ int32_t pairing_check(std::span<const uint8_t> marshaled_g1g2_pair, std::functio
    gfp12 acc{};
    acc.set_one();
    while (data < data_end) {
+      yield();
       g1 a;
       if (auto err = a.unmarshal(std::span<const uint8_t, 64>{ data, 64 }); err)
          return -1;
@@ -340,7 +341,6 @@ int32_t pairing_check(std::span<const uint8_t> marshaled_g1g2_pair, std::functio
          continue;
       }
       acc = acc.mul(miller(b.p(), a.p()));
-      yield();
    }
 
    return final_exponentiation(acc).is_one();

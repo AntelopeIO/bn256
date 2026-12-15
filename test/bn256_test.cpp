@@ -1,5 +1,6 @@
 #include "curve.h"
 #include "twist.h"
+#include <stdexcept>
 #include <bn256/bn256.h>
 #include <catch2/catch_test_macros.hpp>
 #include <memory>
@@ -307,4 +308,47 @@ TEST_CASE("test pair", "[bn256]") {
                    "12c85ea5db8c6deb4aab71808dcb408fe3d1e7690c43d37b4ce6cc0166fa7daa" };
       CHECK(bn256::pairing_check(a.to_bytes(), yield) == -1);
    }
+}
+
+TEST_CASE("pairing_check calls yield once for every pair", "[bn256]") {
+
+   const char* const zero = "0000000000000000000000000000000000000000000000000000000000000000";
+   const g1g2_pair generators{ "0000000000000000000000000000000000000000000000000000000000000001", // G1.x
+                               "0000000000000000000000000000000000000000000000000000000000000002", // G1.y
+                               "198e9393920d483a7260bfb731fb5d25f1aa493335a9e71297e485b7aef312c2", // G2.x
+                               "1800deef121f1e76426a00665e5c4479674322d4f75edadd46debd5cd992f6ed",
+                               "090689d0585ff075ec9e99ad690c3395bc4b313370b38ef355acdadcd122975b", // G2.y
+                               "12c85ea5db8c6deb4aab71808dcb408fe3d1e7690c43d37b4ce6cc0166fa7daa" };
+   g1g2_pair g1_identity = generators;
+   g1_identity.g1_x      = zero;
+   g1_identity.g1_y      = zero;
+   g1g2_pair g2_identity = generators;
+   g2_identity.g2_xx     = zero;
+   g2_identity.g2_xy     = zero;
+   g2_identity.g2_yx     = zero;
+   g2_identity.g2_yy     = zero;
+
+   int        calls = 0;
+   const auto yield = [&calls]() { ++calls; };
+
+   CHECK(bn256::pairing_check({}, yield) == 1);
+   CHECK(calls == 0);
+
+   CHECK(bn256::pairing_check(to_bytes(std::array<g1g2_pair, 3>{ g1_identity, g2_identity, generators }), yield) == 0);
+   CHECK(calls == 3);
+
+   calls = 0;
+   CHECK(bn256::pairing_check(to_bytes(std::array<g1g2_pair, 2>{ g1_identity, g2_identity }), yield) == 1);
+   CHECK(calls == 2);
+
+   // yield stops the calculation by throwing.
+   calls                 = 0;
+   const auto stop_third = [&calls]() {
+      if (++calls == 3)
+         throw std::runtime_error("stopped");
+   };
+   CHECK_THROWS_AS(bn256::pairing_check(
+                       to_bytes(std::array<g1g2_pair, 4>{ g1_identity, generators, g2_identity, generators }), stop_third),
+                   std::runtime_error);
+   CHECK(calls == 3);
 }
