@@ -12,10 +12,11 @@ jobs:
       fail-fast: false
       matrix:
         config:
-          - name: Ubuntu 20.04
+          - name: Ubuntu 22.04 g++ 10
             mode: Release
             os: ubuntu
-            vm_image: ubuntu-20.04
+            vm_image: ubuntu-22.04
+            gcc10: true
           - name: Ubuntu 22.04
             mode: Release
             os: ubuntu
@@ -27,12 +28,13 @@ jobs:
     env:
       DEBIAN_FRONTEND: noninteractive
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
         with:
           submodules: true
       - name: 'setup'
-        if: contains(matrix.config.vm_image, '20.04')
+        if: matrix.config.gcc10
         run: |
+          sudo apt-get update
           sudo apt-get install -y g++-10 libstdc++-10-dev
           sudo update-alternatives --install /usr/bin/g++ g++ /usr/bin/g++-10 100 \
                --slave /usr/bin/gcc gcc /usr/bin/gcc-10
